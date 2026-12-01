@@ -11,6 +11,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
       - name: Update Rust sources
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           pip install aiohttp tomlkit PyYAML
@@ -32,7 +34,17 @@ jobs:
           # shellcheck disable=SC2016
           yq ea '. as $i ireduce ([]; . + $i) | unique_by(.dest + "/" + (.["dest-filename"] // ""))' \
             "$work"/*.yml > tdesktop_rust.yml
+          # The widget helper's Cargo.lock lives in mdesktop's twidget submodule:
+          # resolve the submodule commit the tdesktop module's source pins. A tag
+          # before 7.4.6 has no such submodule, the file then stays as it is.
+          commit=$(yq '.modules[] | select(.name == "tdesktop").sources[0].commit' it.belloworld.mercurygram.yml)
+          if gh api "repos/Mercurygram/mdesktop/contents/Telegram/ThirdParty/twidget?ref=$commit" > "$work/twidget.json"; then
+            repo=$(jq -r .submodule_git_url "$work/twidget.json" | sed -r 's@^https://github.com/(.*)\.git$@\1@')
+            sha=$(jq -r .sha "$work/twidget.json")
+            curl -fsSLo "$work/helper.lock" "https://raw.githubusercontent.com/$repo/$sha/rust/Cargo.lock"
+            python3 "$work/flatpak-cargo-generator.py" --yaml "$work/helper.lock" -o widget_helper_rust.yml
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898+github-actions[bot]@users.noreply.github.com'
-          git add tdesktop_rust.yml
+          git add tdesktop_rust.yml widget_helper_rust.yml
           git diff --staged --quiet || (git commit -m "Update Rust sources" && git push)
