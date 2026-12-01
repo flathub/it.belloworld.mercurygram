@@ -363,5 +363,20 @@ modules:
       - type: shell
         commands:
           - python3 Telegram/build/set_release_version.py "$(git describe --tags --exact-match)"
+      # Since mdesktop 7.4.6 cmake also builds the widget helper with cargo. It
+      # points CARGO_HOME into the build tree, but cargo still reads a
+      # .cargo/config.toml above its working directory, so the vendored crates
+      # are wired in at the source root. .github/workflows/rust-updater.yml
+      # regenerates widget_helper_rust.yml from the twidget submodule's Cargo.lock.
+      - type: inline
+        contents: |
+          [source.vendored-sources]
+          directory = "cargo/vendor"
+
+          [source.crates-io]
+          replace-with = "vendored-sources"
+        dest: .cargo
+        dest-filename: config.toml
+      - widget_helper_rust.yml
     cleanup:
       - /share/icons/hicolor/512x512@2
