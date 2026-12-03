@@ -230,7 +230,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/desktop-app/tg_owt.git
-        commit: 020feec5c040fdae2cf752c2c2be62ddde7c236d
+        commit: a9d098a8f126dff818889d56f4241d7d2aaac9c1
         x-checker-data:
           type: json
           parent-id: tdesktop-git-0
@@ -348,8 +348,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/Mercurygram/mdesktop.git
-        commit: eba9ec876c5216b85f38bfc7940bd5948deea7b5
-        tag: v7.4.4.1
+        commit: 5bb3809d360c4938a3868afc29bfd91efacd5116
+        tag: v7.4.7.1
         x-checker-data:
           type: json
           url: https://api.github.com/repos/Mercurygram/mdesktop/releases/latest
