@@ -113,8 +113,8 @@ modules:
         -j$FLATPAK_BUILDER_N_JOBS install
     sources:
       - type: archive
-        url: https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.bz2
-        sha256: 5c1d40cb8e19adbf740a4ec2da35b3e58f3f5804b1dce44deb53df72193cbc6c
+        url: https://archives.boost.io/release/1.93.0/source/boost_1_93_0.tar.bz2
+        sha256: f398a9271c363c7a6bb51f57734db9226dd8a89be2bad6792ba906c9e5b0febb
         x-checker-data:
           type: anitya
           project-id: 6845
@@ -151,8 +151,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/protocolbuffers/protobuf.git
-        commit: 2c74169b34066ceb8ddb6b882fcb3fb32d737a55
-        tag: v36.2
+        commit: 0ff1aa5eaf4fca1b1c1c6c857182328d02c475b3
+        tag: v37.0
         x-checker-data:
           type: json
           url: https://api.github.com/repos/protocolbuffers/protobuf/releases/latest
@@ -230,7 +230,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/desktop-app/tg_owt.git
-        commit: 020feec5c040fdae2cf752c2c2be62ddde7c236d
+        commit: a9d098a8f126dff818889d56f4241d7d2aaac9c1
         x-checker-data:
           type: json
           parent-id: tdesktop-git-0
@@ -348,8 +348,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/Mercurygram/mdesktop.git
-        commit: eba9ec876c5216b85f38bfc7940bd5948deea7b5
-        tag: v7.4.4.1
+        commit: 5bb3809d360c4938a3868afc29bfd91efacd5116
+        tag: v7.4.7.1
         x-checker-data:
           type: json
           url: https://api.github.com/repos/Mercurygram/mdesktop/releases/latest
