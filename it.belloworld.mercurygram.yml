@@ -31,6 +31,7 @@ build-options:
     CMAKE_BUILD_TYPE: None
     CMAKE_PREFIX_PATH: /app
     CARGO_NET_OFFLINE: 'true'
+    CARGO_PROFILE_RELEASE_DEBUG: limited
     CARGO_PROFILE_RELEASE_OPT_LEVEL: '3'
     CARGO_PROFILE_RELEASE_LTO: off
     CARGO_PROFILE_RELEASE_PANIC: unwind
@@ -123,26 +124,6 @@ modules:
     cleanup:
       - '*'
 
-  - name: ada
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DBUILD_TESTING=OFF
-      - -DADA_TOOLS=OFF
-    sources:
-      - type: git
-        url: https://github.com/ada-url/ada.git
-        commit: 75f282df6bdc87dcb8c1e0b25065915cbe1b4a28
-        tag: v4.1.1
-        x-checker-data:
-          type: json
-          url: https://api.github.com/repos/ada-url/ada/releases/latest
-          tag-query: .tag_name
-          timestamp-query: .published_at
-          version-query: $tag | sub("^[vV]"; "")
-    cleanup:
-      - '*'
-
   - name: protobuf
     buildsystem: cmake-ninja
     builddir: true
@@ -230,7 +211,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/desktop-app/tg_owt.git
-        commit: 020feec5c040fdae2cf752c2c2be62ddde7c236d
+        commit: b0f60203a4348eb4062346a18276170a499f9234
         x-checker-data:
           type: json
           parent-id: tdesktop-git-0
@@ -284,23 +265,29 @@ modules:
     build-commands:
       - |
         set -euo pipefail
-        cargo new --lib --vcs none tdesktop_rust
+        mkdir -p tdesktop_rust/src
         cd tdesktop_rust
-        printf 'pub use ::tlottie;\npub use ::wallet_engine;\n' > src/lib.rs
-        cargo add --path ../tlottie --features c-api
-        cargo add --path ../wallet-engine
-        cargo rustc --lib --release \
+        printf 'pub use ::%s;\n' tlottie wallet_engine tinyasr tinylid tmath_c tmarkdown_c > src/lib.rs
+        cp ../patches/tdesktop_rust/Cargo.toml ../patches/tdesktop_rust/Cargo.lock .
+        cargo rustc --locked --lib --release \
           --crate-type staticlib --crate-type cdylib \
           -- --print native-static-libs
-        mkdir -p $FLATPAK_DEST/lib $FLATPAK_DEST/include/tlottie $FLATPAK_DEST/include/wallet_engine
-        objcopy --strip-debug target/release/libtdesktop_rust.a $FLATPAK_DEST/lib/libtdesktop_rust.a
-        cp ../tlottie/include/tlottie.h $FLATPAK_DEST/include/tlottie/tlottie.h
+        inc=$FLATPAK_DEST/include
+        mkdir -p $FLATPAK_DEST/lib $inc/{tlottie,wallet_engine,tinyasr,tinylid,tmath,tmarkdown}
+        cp target/release/libtdesktop_rust.a $FLATPAK_DEST/lib/libtdesktop_rust.a
+        cp ../tlottie/include/tlottie.h $inc/tlottie/
+        cp ../tinyasr/include/tinyasr.h $inc/tinyasr/
+        cp ../tinylid/include/tinylid.h $inc/tinylid/
+        cp ../tmath/include/tmath.h $inc/tmath/
+        cp -R ../tmath/replay/. $inc/tmath/
+        cp ../tmarkdown/include/tmarkdown.h $inc/tmarkdown/
         cargo run --locked --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -- \
-          --library --out-dir $FLATPAK_DEST/include/wallet_engine \
+          --library --out-dir $inc/wallet_engine \
           target/release/libtdesktop_rust.so
     sources:
-      # The three commits come from mdesktop's snap/snapcraft.yaml (tlottie,
-      # wallet-engine and patches parts) at the tdesktop tag below.
+      # The commits come from mdesktop's snap/snapcraft.yaml (tlottie,
+      # wallet-engine, tinyasr, tinylid, tmath, tmarkdown and patches parts)
+      # at the tdesktop tag below.
       # x-checker-data can follow them the same way as tg_owt and tde2e once
       # Flathub grants the module-tdesktop_rust-checker-tracks-commits lint
       # exception; until then bump them by hand together with tdesktop.
@@ -308,19 +295,37 @@ modules:
         dest: tlottie
         url: https://github.com/dkaraush/tlottie.git
         commit: 92df98dc209bc39b1e567ec74a8c86a0af5239de
-        x-cargo-lock:
-          - Cargo.lock
       - type: git
         dest: wallet-engine
         url: https://github.com/i582/wallet-engine.git
         commit: e59e0d89d7ee90c388bf36e3334c5b276f396697
         x-cargo-lock:
-          - Cargo.lock
           - bindgen/cpp/Cargo.lock
+      # The repository history holds GBs of speech models: take the tree alone.
+      - type: archive
+        dest: tinyasr
+        url: https://github.com/dkaraush/tinyasr/archive/e034289132667fa8e87dd8d474a4dc59d447b2dc.tar.gz
+        sha256: b0ca3f4a787a39148e3f8552828f8177ed2af672defc4ba8d7cd025bc4fa83a2
+      - type: git
+        dest: tinylid
+        url: https://github.com/dkaraush/tinylid.git
+        commit: dc720ee2289ff0cbf5959a888294be1b928ac072
+      - type: git
+        dest: tmath
+        url: https://github.com/desktop-app/tmath.git
+        commit: 07d318749f99f6fb876d94191fb816595eb32eb3
+        disable-submodules: true
+      - type: git
+        dest: tmarkdown
+        url: https://github.com/desktop-app/tmarkdown.git
+        commit: dd7cf4866be733acc1e22becc257143f4720c198
+        disable-submodules: true
       - type: git
         url: https://github.com/desktop-app/patches.git
-        commit: aec474953ff7ee9b6e4cd9b8658288ea86d124f3
+        commit: 9fe617ab53d7699e9f7d39c6f6f4104b1b48e50b
         dest: patches
+        x-cargo-lock:
+          - tdesktop_rust/Cargo.lock
       - type: shell
         commands:
           - git -C wallet-engine apply $PWD/patches/wallet-engine.patch
@@ -338,6 +343,9 @@ modules:
       cxxflags: -fpch-preprocess
       env:
         CCACHE_SLOPPINESS: pch_defines,time_macros
+        # The widget helper's Rust library is built by cargo from the
+        # vendored crates of tdesktop.yml.
+        CARGO_HOME: /run/build/tdesktop/cargo
     config-opts:
       - -DTDESKTOP_API_ID=575730
       - -DTDESKTOP_API_HASH=723c7927097f8487d229438af766e329
@@ -348,8 +356,10 @@ modules:
     sources:
       - type: git
         url: https://github.com/Mercurygram/mdesktop.git
-        commit: eba9ec876c5216b85f38bfc7940bd5948deea7b5
-        tag: v7.4.4.1
+        commit: cd8ed86643d2a5526f60f16f2d9c9eccf9d5e0ad
+        tag: v7.5.3.2
+        x-cargo-lock:
+          - Telegram/ThirdParty/twidget/rust/Cargo.lock
         x-checker-data:
           type: json
           url: https://api.github.com/repos/Mercurygram/mdesktop/releases/latest
@@ -363,5 +373,8 @@ modules:
       - type: shell
         commands:
           - python3 Telegram/build/set_release_version.py "$(git describe --tags --exact-match)"
+      # .github/workflows/rust-updater.yml regenerates this file on bot PRs
+      # from the Cargo.lock files listed in x-cargo-lock above.
+      - tdesktop.yml
     cleanup:
       - /share/icons/hicolor/512x512@2
