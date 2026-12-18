@@ -161,6 +161,6 @@
 
     replace-with = "vendored-sources"
 
-    '
+'
   dest: cargo
   dest-filename: config
