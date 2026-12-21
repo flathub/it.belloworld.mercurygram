@@ -124,25 +124,6 @@ modules:
     cleanup:
       - '*'
 
-  - name: protobuf
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -Dprotobuf_BUILD_TESTS=OFF
-    sources:
-      - type: git
-        url: https://github.com/protocolbuffers/protobuf.git
-        commit: cd9ea386b0feb3983d4e9ea59bd5c07bd36f8183
-        tag: v37.1
-        x-checker-data:
-          type: json
-          url: https://api.github.com/repos/protocolbuffers/protobuf/releases/latest
-          tag-query: .tag_name
-          timestamp-query: .published_at
-          version-query: $tag | sub("^[vV]"; "")
-    cleanup:
-      - '*'
-
   - name: openh264
     buildsystem: meson
     config-opts:
