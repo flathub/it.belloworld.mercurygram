@@ -337,8 +337,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/Mercurygram/mdesktop.git
-        commit: 055b0c84aa0adcc4b39400b1a48c7a9408e86a9b
-        tag: v7.5.3.3
+        commit: 569833f35808e2bfeb4b43c3f13d52df2b83e4cc
+        tag: v7.5.4.1
         x-cargo-lock:
           - Telegram/ThirdParty/twidget/rust/Cargo.lock
         x-checker-data:
